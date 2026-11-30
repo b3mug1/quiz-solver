@@ -7,7 +7,7 @@ A Chrome Manifest V3 extension and FastAPI backend that suggest answers for **au
 - Click to Solve, Ctrl + Hover with debounce and cancellation, and Solve All in groups of five (up to 20 questions per action).
 - Automatic solving on an authorized practice site after one-time site access is granted. The extension loads on later page visits, scans newly added questions, and selects native controls when **Auto-select suggested answers** is enabled.
 - Semantic HTML radio and checkbox groups, select controls, text fields, ARIA choice groups, and simple custom answer buttons. Open Shadow DOM is scanned. Dynamic content is detected on subsequent interactions.
-- Gemini structured JSON output, validation of option IDs, retries, timeout handling, token usage capture, persistent SQLite or PostgreSQL cache, and backend authentication.
+- Structured JSON output via TokenHarbor (`deepseek-v4.1-flash:free`), validation of option IDs, retries, timeout handling, token usage capture, persistent SQLite or PostgreSQL cache, and backend authentication.
 - Explicit opt-in auto-selection for native inputs and selects on authorized practice pages. Custom buttons are deliberately excluded because they can submit forms.
 - Optional sending of readable same-origin question images. Cross-origin images cannot be captured by the page script. Image-only free-response questions, matching, ordering, and complex platform-specific widgets need additional adapters; the detector does not claim reliable coverage for them.
 
@@ -22,7 +22,7 @@ The confidence number is a model estimate, not a calibrated probability. Users s
    .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
    ```
 
-2. Copy `.env.example` to `.env`. Get an API key from [Google AI Studio](https://aistudio.google.com/app/apikey). Set `GEMINI_API_KEY`, a long random `API_AUTH_SECRET`, and `ALLOWED_ORIGINS=chrome-extension://YOUR_EXTENSION_ID`. The default model is `gemini-3.6-flash`; check the [current Gemini model list](https://ai.google.dev/gemini-api/docs/models) for your account's availability.
+2. Copy `.env.example` to `.env`. Get an API key from [TokenHarbor](https://tokenharbor.ai/dashboard/api-keys). Set `TOKENHARBOR_API_KEY`, a long random `API_AUTH_SECRET`, and `ALLOWED_ORIGINS=chrome-extension://YOUR_EXTENSION_ID`. The default model is `deepseek-v4.1-flash:free` via `https://tokenharbor.ai/v1`.
 
 3. Start the API from `backend`:
 
@@ -40,7 +40,7 @@ The confidence number is a model estimate, not a calibrated probability. Users s
 
 The Python backend must be running while the extension solves questions. `Offline: Backend unreachable` means the local server is stopped or the Backend URL is wrong. Keep the Uvicorn terminal open during use. Auto-select applies only to supported native choice controls and selects, and the extension never submits the quiz.
 
-The Gemini key stays in the backend environment. The extension stores only the personal backend token in `chrome.storage.local`. For a shared service, issue separate user credentials through an authentication gateway; this single-token backend is intended for a private deployment. Do not place a shared production token in extension source or distribute a configured profile.
+The TokenHarbor key stays in the backend environment. The extension stores only the personal backend token in `chrome.storage.local`. For a shared service, issue separate user credentials through an authentication gateway; this single-token backend is intended for a private deployment. Do not place a shared production token in extension source or distribute a configured profile.
 
 ## API
 
@@ -49,7 +49,7 @@ All endpoints except health require `Authorization: Bearer <API_AUTH_SECRET>`.
 - `POST /api/v1/solve`: one `Question` JSON object.
 - `POST /api/v1/solve/batch`: `{ "questions": [Question, ...] }`, maximum 20.
 - `GET /api/v1/health`: liveness.
-- `GET /api/v1/status`: whether Gemini is configured and the model name.
+- `GET /api/v1/status`: whether the TokenHarbor API key is configured and the model name.
 - `GET /api/v1/models`: configured model name.
 
 Example request:
@@ -75,11 +75,11 @@ The tests mock Gemini. Browser tests use local HTML fixtures and Playwright's Ch
 
 For local Docker, copy `backend/.env.example` to `backend/.env`, fill its variables, then run `docker compose up --build` from the project root. Compose binds the API to localhost and persists SQLite in a named volume.
 
-For Render, create a Blueprint from `render.yaml`. Set `GEMINI_API_KEY`, `API_AUTH_SECRET`, `ALLOWED_ORIGINS`, and a managed PostgreSQL `DATABASE_URL` as secret environment values. Render terminates HTTPS; use its HTTPS service URL in extension Settings. The Settings page requests Chrome host access to that backend only when saved. Keep the backend on HTTPS in cloud deployments. If the model is unavailable to your account, set `GEMINI_MODEL` to an available model and restart.
+For Render, create a Blueprint from `render.yaml`. Set `TOKENHARBOR_API_KEY`, `API_AUTH_SECRET`, `ALLOWED_ORIGINS`, and a managed PostgreSQL `DATABASE_URL` as secret environment values. Render terminates HTTPS; use its HTTPS service URL in extension Settings. The Settings page requests Chrome host access to that backend only when saved. Keep the backend on HTTPS in cloud deployments. If you want another model, set `TOKENHARBOR_MODEL` and restart.
 
 ## Vercel
 
-Deploy the **`backend` directory** as the Vercel project root. `index.py` exports the FastAPI app, `.python-version` selects Python 3.12, and `.vercelignore` excludes local secrets, the virtual environment, tests, and SQLite files. Set `GEMINI_API_KEY`, `GEMINI_MODEL`, `API_AUTH_SECRET`, and `ALLOWED_ORIGINS` as Vercel environment variables. Use the extension's `chrome-extension://<ID>` origin for `ALLOWED_ORIGINS`. Configure `DATABASE_URL` with a managed PostgreSQL database for persistent caching. Without it, Vercel uses SQLite in its writable `/tmp` directory; that cache is temporary and may differ between function instances.
+Deploy the **`backend` directory** as the Vercel project root. `index.py` exports the FastAPI app, `.python-version` selects Python 3.12, and `.vercelignore` excludes local secrets, the virtual environment, tests, and SQLite files. Set `TOKENHARBOR_API_KEY`, `TOKENHARBOR_MODEL`, `API_AUTH_SECRET`, and `ALLOWED_ORIGINS` as Vercel environment variables. Use the extension's `chrome-extension://<ID>` origin for `ALLOWED_ORIGINS`. Configure `DATABASE_URL` with a managed PostgreSQL database for persistent caching. Without it, Vercel uses SQLite in its writable `/tmp` directory; that cache is temporary and may differ between function instances.
 
 This project is linked to `https://universal-ai-quiz-solver.vercel.app`; deploy updates from `backend` with `vercel deploy --prod`. The extension defaults to this HTTPS URL and migrates the previous local default URL once. Its personal API token is the same `API_AUTH_SECRET` configured in Vercel. The Chrome extension itself remains an unpacked browser extension; Vercel hosts the API, not an installable extension package.
 

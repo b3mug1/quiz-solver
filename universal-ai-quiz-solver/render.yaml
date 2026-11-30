@@ -6,7 +6,7 @@ services:
     dockerContext: ./backend
     healthCheckPath: /api/v1/health
     envVars:
-      - key: GEMINI_API_KEY
+      - key: TOKENHARBOR_API_KEY
         sync: false
       - key: API_AUTH_SECRET
         sync: false
@@ -14,5 +14,5 @@ services:
         sync: false
       - key: ALLOWED_ORIGINS
         sync: false
-      - key: GEMINI_MODEL
-        value: gemini-3.6-flash
+      - key: TOKENHARBOR_MODEL
+        value: deepseek-v4.1-flash:free

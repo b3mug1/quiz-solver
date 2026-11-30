@@ -60,6 +60,7 @@ async function init() {
   });
   try { await ensure(); } catch (error) { $('message').textContent = `Page access: ${error.message}`; }
   const status = await chrome.runtime.sendMessage({type:'STATUS'});
+  $('status').dataset.state = status.error ? 'offline' : 'online';
   $('status').textContent = status.error ? `Offline: ${status.error}` : `${status.status} · ${status.model}`;
 }
 $('solveAll').addEventListener('click', async () => {

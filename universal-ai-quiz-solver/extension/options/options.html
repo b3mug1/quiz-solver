@@ -10,10 +10,10 @@
   <main class="card">
     <header class="card-header">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">Q</span>
+        <img class="brand-logo" src="../icons/logo.svg" alt="">
         <div>
           <h1>Quiz Solver Settings</h1>
-          <p class="subtitle">Use a backend you control. Keep the AI provider API key on the server.</p>
+          <p class="subtitle">Connect your own backend. Your AI provider key stays on your server.</p>
         </div>
       </div>
     </header>
@@ -21,16 +21,21 @@
     <div class="form">
       <label class="field">
         <span class="field-label">Backend URL</span>
+        <span class="field-hint">The HTTPS address of the Quiz Solver API you control.</span>
         <input id="backendUrl" type="url" placeholder="https://universal-ai-quiz-solver.vercel.app">
       </label>
 
       <label class="field">
         <span class="field-label">Personal API token</span>
+        <span class="field-hint">Used to authenticate requests to your backend.</span>
         <input id="apiToken" type="password" autocomplete="off" placeholder="Enter your API_AUTH_SECRET">
       </label>
 
       <label class="toggle-row">
-        <span class="toggle-label">Allow question images to be sent to the backend when readable</span>
+        <span class="toggle-copy">
+          <span class="toggle-label">Send readable question images</span>
+          <span class="field-hint">When enabled, readable images can be included with question requests.</span>
+        </span>
         <input id="imageConsent" type="checkbox">
       </label>
 

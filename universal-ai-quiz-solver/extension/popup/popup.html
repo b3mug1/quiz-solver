@@ -8,28 +8,35 @@
 </head>
 <body>
   <header class="header">
-    <div class="header-top">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">Q</span>
+    <div class="brand">
+      <img class="brand-logo" src="../icons/logo.svg" alt="">
+      <div class="brand-copy">
         <h1>Quiz Solver</h1>
+        <p>Practice, with a little help.</p>
       </div>
       <span class="badge">v0.3</span>
     </div>
-    <p id="status" class="status-pill" role="status">Checking connection…</p>
+    <p id="status" class="status-pill" role="status" data-state="checking">Checking connection…</p>
   </header>
 
   <main class="main">
-    <section class="group" aria-label="Solving modes">
+    <section class="group" aria-labelledby="solving-title">
+      <div class="group-heading">
+        <div>
+          <h2 id="solving-title">Answer suggestions</h2>
+          <p>Choose how Quiz Solver helps on this page.</p>
+        </div>
+      </div>
       <label class="toggle-row">
-        <span class="toggle-label">Enabled</span>
+        <span class="toggle-label">Enable Quiz Solver</span>
         <input id="enabled" type="checkbox">
       </label>
       <label class="toggle-row">
-        <span class="toggle-label">Click to Solve</span>
+        <span class="toggle-label">Click to solve</span>
         <input id="clickMode" type="checkbox">
       </label>
       <label class="toggle-row">
-        <span class="toggle-label">Ctrl + Hover</span>
+        <span class="toggle-label">Hold Ctrl + hover</span>
         <input id="hoverMode" type="checkbox">
       </label>
       <label class="toggle-row">
@@ -42,28 +49,37 @@
       </label>
     </section>
 
-    <section class="group group-caution" aria-label="Practice automation">
+    <section class="group group-caution" aria-labelledby="practice-title">
+      <div class="group-heading">
+        <div>
+          <h2 id="practice-title">Practice automation</h2>
+          <p>For quizzes you’re authorized to practice.</p>
+        </div>
+        <span class="practice-mark" aria-hidden="true">!</span>
+      </div>
       <label class="toggle-row">
-        <span class="toggle-label">Authorized practice quiz</span>
+        <span class="toggle-label">I’m using an authorized practice quiz</span>
         <input id="authorizedPractice" type="checkbox">
       </label>
       <label class="toggle-row">
-        <span class="toggle-label">Auto-select answers</span>
+        <span class="toggle-label">Auto-select suggested answers</span>
         <input id="autoSelect" type="checkbox">
       </label>
       <label class="toggle-row">
-        <span class="toggle-label">Auto-solve this site</span>
+        <span class="toggle-label">Auto-solve on this site</span>
         <input id="autoSite" type="checkbox">
       </label>
     </section>
 
-    <div class="actions">
-      <button id="solveAll" class="btn-primary" type="button">Solve All</button>
+    <div class="actions" aria-label="Page actions">
+      <button id="solveAll" class="btn-primary" type="button">Solve questions</button>
       <button id="clear" class="btn-secondary" type="button">Clear</button>
-      <button id="settings" class="btn-secondary" type="button">Settings</button>
+      <button id="settings" class="btn-secondary settings-button" type="button" aria-label="Open settings" title="Open settings">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.2 2.5h3.6l.5 2a5.8 5.8 0 0 1 1.2.7l2-.5 1.8 3.1-1.5 1.4a6 6 0 0 1 0 1.5l1.5 1.4-1.8 3.1-2-.5a5.8 5.8 0 0 1-1.2.7l-.5 2H8.2l-.5-2a5.8 5.8 0 0 1-1.2-.7l-2 .5-1.8-3.1 1.5-1.4a6 6 0 0 1 0-1.5L2.7 7.8l1.8-3.1 2 .5a5.8 5.8 0 0 1 1.2-.7l.5-2Z"/><circle cx="10" cy="10" r="2.4"/></svg>
+      </button>
     </div>
 
-    <p id="message" class="message" role="status"></p>
+    <p id="message" class="message" role="status" aria-live="polite"></p>
   </main>
 
   <script src="popup.js"></script>

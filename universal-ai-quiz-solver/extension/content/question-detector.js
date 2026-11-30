@@ -34,18 +34,18 @@ window.UAQS.detector = (() => {
   }
   function nearest(target, path) {
     const items = detect();
-    const nodes = Array.isArray(path) && path.length ? path : [target];
-    const direct = items.find(item => nodes.some(node => item.root === node || item.root.contains?.(node)));
+    const nodes = (Array.isArray(path) && path.length ? path : [target]).filter(node => node instanceof Node);
+    const direct = items.find(item => nodes.some(node => item.root === node || item.root.contains(node)));
     if (direct) return direct;
     const siblingMatch = items.find(item => {
       const sibling = item.optionElements?.[0]?.parentElement?.previousElementSibling;
-      return sibling && nodes.some(node => sibling === node || sibling.contains?.(node));
+      return sibling && nodes.some(node => sibling === node || sibling.contains(node));
     });
     if (siblingMatch) return siblingMatch;
     if (target?.closest?.('button,a,input,select,textarea,[role="button"]')) return null;
     return items.find(item => {
       const parent = item.root.parentElement;
-      return parent && nodes.includes(parent) || (parent && parent.contains?.(target) && item.root.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_PRECEDING);
+      return (parent && nodes.includes(parent)) || (parent && parent.contains(target) && (item.root.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_PRECEDING));
     }) || null;
   }
   return {detect, nearest, invalidate: () => { cached = null; }};

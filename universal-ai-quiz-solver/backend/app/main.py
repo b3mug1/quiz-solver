@@ -12,8 +12,8 @@ from app.config import Settings
 from app.schemas.answer import Answer, BatchResponse
 from app.schemas.question import BatchRequest, Question
 from app.services.cache_service import AnswerCache
-from app.services.gemini_service import GeminiFailure, GeminiService
 from app.services.quiz_solver import QuizSolver
+from app.services.tokenharbor_service import ModelServiceFailure, TokenHarborService
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +25,7 @@ def create_app(settings: Settings | None = None, solver: QuizSolver | None = Non
                        allow_headers=["Authorization", "Content-Type"])
     app.state.settings = settings
     app.state.solver = solver or QuizSolver(
-        GeminiService(settings.gemini_api_key, settings.gemini_model),
+        TokenHarborService(settings.tokenharbor_api_key, settings.tokenharbor_model, settings.tokenharbor_base_url),
         AnswerCache(settings.database_url, settings.cache_ttl_seconds),
     )
     visits: dict[str, deque] = defaultdict(deque)
@@ -49,8 +49,8 @@ def create_app(settings: Settings | None = None, solver: QuizSolver | None = Non
     async def http_error(_request: Request, exc: HTTPException):
         return JSONResponse(status_code=exc.status_code, content={"error": "http_error", "detail": exc.detail})
 
-    @app.exception_handler(GeminiFailure)
-    async def gemini_error(_request: Request, exc: GeminiFailure):
+    @app.exception_handler(ModelServiceFailure)
+    async def model_error(_request: Request, exc: ModelServiceFailure):
         return JSONResponse(status_code=exc.status_code, content={"error": "solver_error", "detail": str(exc)})
 
     async def authorize(authorization: str | None = Header(default=None)):
@@ -77,12 +77,12 @@ def create_app(settings: Settings | None = None, solver: QuizSolver | None = Non
 
     @app.get("/api/v1/status", dependencies=[Depends(authorize)])
     async def status():
-        return {"status": "ready" if settings.gemini_api_key else "unconfigured",
-                "model": settings.gemini_model}
+        return {"status": "ready" if settings.tokenharbor_api_key else "unconfigured",
+                "model": settings.tokenharbor_model}
 
     @app.get("/api/v1/models", dependencies=[Depends(authorize)])
     async def models():
-        return {"configured_model": settings.gemini_model}
+        return {"configured_model": settings.tokenharbor_model}
 
     @app.post("/api/v1/solve", response_model=Answer, dependencies=[Depends(authorize)])
     async def solve(question: Question):

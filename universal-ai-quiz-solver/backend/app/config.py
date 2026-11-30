@@ -7,8 +7,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.6-flash"
+    tokenharbor_api_key: str = ""
+    tokenharbor_model: str = "deepseek-v4.1-flash:free"
+    tokenharbor_base_url: str = "https://tokenharbor.ai/v1"
     database_url: str = Field(default_factory=lambda: (
         "sqlite:////tmp/quiz_cache.db" if os.getenv("VERCEL") else "sqlite:///./quiz_cache.db"
     ))

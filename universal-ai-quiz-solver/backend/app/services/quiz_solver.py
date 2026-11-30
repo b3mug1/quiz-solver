@@ -3,19 +3,19 @@ import asyncio
 from app.schemas.answer import Answer
 from app.schemas.question import Question
 from app.services.cache_service import AnswerCache
-from app.services.gemini_service import GeminiFailure, GeminiService
+from app.services.tokenharbor_service import ModelServiceFailure, TokenHarborService
 
 
 class QuizSolver:
-    def __init__(self, gemini: GeminiService, cache: AnswerCache):
-        self.gemini = gemini
+    def __init__(self, llm: TokenHarborService, cache: AnswerCache):
+        self.llm = llm
         self.cache = cache
         self.semaphore = asyncio.Semaphore(3)
         self.inflight: dict[str, asyncio.Task] = {}
         self.lock = asyncio.Lock()
 
     async def solve(self, question: Question) -> Answer:
-        key = self.cache.key(question, self.gemini.model)
+        key = self.cache.key(question, self.llm.model)
         cached = await asyncio.to_thread(self.cache.get, key, question.id)
         if cached:
             return cached
@@ -35,7 +35,7 @@ class QuizSolver:
 
     async def _solve_new(self, key: str, question: Question) -> Answer:
         async with self.semaphore:
-            answer = await self.gemini.solve(question)
+            answer = await self.llm.solve(question)
             if answer.status == "solved":
                 await asyncio.to_thread(self.cache.put, key, answer)
             return answer
@@ -44,7 +44,7 @@ class QuizSolver:
         async def one(question: Question) -> Answer:
             try:
                 return await self.solve(question)
-            except GeminiFailure as exc:
+            except ModelServiceFailure as exc:
                 return Answer(question_id=question.id, question_type=question.question_type,
                               explanation="", confidence=0, status="error", error=str(exc))
         return await asyncio.gather(*(one(question) for question in questions))

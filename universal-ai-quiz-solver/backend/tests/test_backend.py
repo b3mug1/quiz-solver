@@ -3,16 +3,19 @@ from pathlib import Path
 
 import httpx
 import pytest
-
 from app.config import Settings
 from app.main import create_app
 from app.schemas.answer import Answer
 from app.schemas.question import Question
 from app.services.answer_validator import validate_answer
 from app.services.cache_service import AnswerCache
-from app.services.gemini_service import GeminiFailure, ModelAnswer
 from app.services.html_parser import parse_questions
 from app.services.quiz_solver import QuizSolver
+from app.services.tokenharbor_service import (
+    ModelAnswer,
+    ModelServiceFailure,
+    TokenHarborService,
+)
 
 QUESTION = {"id": "q1", "text": "What is two plus two?", "question_type": "single_choice",
             "options": [{"id": "A", "text": "3"}, {"id": "B", "text": "4"}]}
@@ -35,7 +38,7 @@ class Client:
         return self.request("POST", path, **kwargs)
 
 
-class FakeGemini:
+class FakeLLM:
     model = "fake-model"
 
     def __init__(self):
@@ -45,14 +48,14 @@ class FakeGemini:
     async def solve(self, question):
         self.calls += 1
         if self.fail:
-            raise GeminiFailure("Mock network failure", 503)
+            raise ModelServiceFailure("Mock network failure", 503)
         return Answer(question_id=question.id, question_type=question.question_type,
                       selected_option_ids=["B"], explanation="2 + 2 = 4", confidence=0.9, status="solved")
 
 
 @pytest.fixture
 def setup(tmp_path):
-    fake = FakeGemini()
+    fake = FakeLLM()
     db = tmp_path / "cache.db"
     cache = AnswerCache(f"sqlite:///{db.as_posix()}", 3600)
     settings = Settings(api_auth_secret="test-token", database_url=f"sqlite:///{db.as_posix()}",
@@ -111,7 +114,7 @@ def test_validation_and_answer_checks(setup):
 
 def test_rate_limit(tmp_path):
     settings = Settings(api_auth_secret="test-token", database_url=f"sqlite:///{(tmp_path / 'rate.db').as_posix()}", rate_limit_per_minute=1)
-    client = Client(create_app(settings, QuizSolver(FakeGemini(), AnswerCache(settings.database_url, 10))))
+    client = Client(create_app(settings, QuizSolver(FakeLLM(), AnswerCache(settings.database_url, 10))))
     assert client.get("/api/v1/models", headers=headers()).status_code == 200
     assert client.get("/api/v1/models", headers=headers()).status_code == 429
 
@@ -119,9 +122,63 @@ def test_rate_limit(tmp_path):
 def test_example_token_is_rejected(tmp_path):
     settings = Settings(api_auth_secret="replace-with-a-long-random-personal-token",
                         database_url=f"sqlite:///{(tmp_path / 'placeholder.db').as_posix()}")
-    client = Client(create_app(settings, QuizSolver(FakeGemini(), AnswerCache(settings.database_url, 10))))
+    client = Client(create_app(settings, QuizSolver(FakeLLM(), AnswerCache(settings.database_url, 10))))
     response = client.get("/api/v1/status", headers={"Authorization": f"Bearer {settings.api_auth_secret}"})
     assert response.status_code == 503
+
+
+def test_tokenharbor_service_payload_and_response(monkeypatch):
+    captured = {}
+
+    class DummyResponse:
+        def __init__(self, status_code, payload):
+            self.status_code = status_code
+            self._payload = payload
+
+        def json(self):
+            return self._payload
+
+    class DummyClient:
+        def __init__(self, **_kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def post(self, url, headers=None, json=None):
+            captured["url"] = url
+            captured["headers"] = headers
+            captured["json"] = json
+            return DummyResponse(
+                200,
+                {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": (
+                                    '```json\n{"question_id":"q1","question_type":"single_choice",'
+                                    '"selected_option_ids":["B"],"text_answer":null,'
+                                    '"explanation":"2 + 2 = 4","confidence":0.95,"status":"solved"}\n```'
+                                )
+                            }
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 12, "completion_tokens": 8},
+                },
+            )
+
+    monkeypatch.setattr(httpx, "AsyncClient", DummyClient)
+    service = TokenHarborService("th-secret", "deepseek-v4.1-flash:free")
+    answer = asyncio.run(service.solve(Question.model_validate(QUESTION)))
+    assert captured["url"] == "https://tokenharbor.ai/v1/chat/completions"
+    assert captured["headers"]["Authorization"] == "Bearer th-secret"
+    assert captured["json"]["model"] == "deepseek-v4.1-flash:free"
+    assert answer.selected_option_ids == ["B"]
+    assert answer.input_tokens == 12
+    assert answer.output_tokens == 8
 
 
 def test_html_fixture():

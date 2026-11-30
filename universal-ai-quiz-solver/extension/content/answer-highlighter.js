@@ -23,17 +23,13 @@ window.UAQS.ui = (() => {
   function state(item, message, {single = false} = {}) { row(item.question.id, single).textContent = message; }
   function render(item, answer, settings, {single = false} = {}) {
     const el = row(item.question.id, single);
-    const title = document.createElement('b'); title.textContent = item.question.text.slice(0, 110);
     const result = document.createElement('p');
     if (answer.status === 'error') result.textContent = `Error: ${answer.error || 'Unknown error'}`;
     else {
       const selected = item.question.options.filter(o => answer.selected_option_ids.includes(o.id)).map(o => o.text);
-      result.textContent = `${answer.status === 'uncertain' ? 'Uncertain: ' : ''}${selected.join(', ') || answer.text_answer || 'No answer'} · estimate ${Math.round(answer.confidence * 100)}%`;
+      result.textContent = `${answer.status === 'uncertain' ? 'Uncertain: ' : ''}${selected.join(', ') || answer.text_answer || 'No answer'}`;
     }
-    el.append(title, result);
-    if (settings.explanations && answer.explanation) {
-      const explanation = document.createElement('p'); explanation.textContent = answer.explanation; el.append(explanation);
-    }
+    el.append(result);
     if (settings.highlights && answer.status === 'solved') {
       item.optionElements.forEach((control, index) => {
         const option = item.question.options[index];

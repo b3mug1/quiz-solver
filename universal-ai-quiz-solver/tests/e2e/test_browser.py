@@ -48,7 +48,7 @@ def test_detection_click_hover_batch(fixture_server):
         assert page.evaluate("UAQS.detector.detect().length") >= 3
         page.locator("fieldset").first.locator("legend").click()
         page.locator(".uaqs-suggested").first.wait_for()
-        assert "Mock explanation" in page.locator("#uaqs-panel").inner_text()
+        assert "4" in page.locator("#uaqs-panel").inner_text()
         page.keyboard.down("Control")
         page.locator("fieldset").nth(1).locator("legend").hover()
         page.wait_for_timeout(500)
@@ -136,7 +136,7 @@ def test_real_extension_transport(tmp_path, fixture_server, mock_api):
         result = popup.evaluate("tabId => chrome.tabs.sendMessage(tabId,{type:'SOLVE_ALL'})", tab_id)
         assert result["count"] >= 3, result
         quiz.locator(".uaqs-suggested").first.wait_for()
-        assert "Mock API explanation" in quiz.locator("#uaqs-panel").inner_text()
+        assert "4" in quiz.locator("#uaqs-panel").inner_text()
         context.close()
 
 
@@ -161,7 +161,7 @@ def test_automatic_solve_after_navigation(tmp_path, fixture_server, mock_api):
         quiz.goto(f"{fixture_server}/standard.html")
         quiz.locator('fieldset:first-of-type input[value="B"]').wait_for(state="attached")
         quiz.wait_for_function("document.querySelector('fieldset input[value=\"B\"]').checked")
-        assert "Mock API explanation" in quiz.locator("#uaqs-panel").inner_text()
+        assert "4" in quiz.locator("#uaqs-panel").inner_text()
         quiz.reload()
         quiz.wait_for_function("document.querySelector('fieldset input[value=\"B\"]').checked")
         context.close()

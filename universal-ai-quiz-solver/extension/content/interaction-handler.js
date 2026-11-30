@@ -56,12 +56,12 @@ window.UAQS.interactions = (() => {
   }
   function onClick(event) {
     if (!config.enabled || !config.clickMode || event.target.closest?.('#uaqs-panel')) return;
-    const item = UAQS.detector.nearest(event.target);
+    const item = UAQS.detector.nearest(event.target, event.composedPath?.());
     if (item) solve(item).catch(() => {});
   }
   function onMove(event) {
     if (!config.enabled || !config.hoverMode || !event.ctrlKey) return;
-    const item = UAQS.detector.nearest(event.target);
+    const item = UAQS.detector.nearest(event.target, event.composedPath?.());
     if (!item || item.question.id === lastHoverId) return;
     clearTimeout(hoverTimer);
     if (hoverRequest) chrome.runtime.sendMessage({type: 'CANCEL', requestId: hoverRequest}).catch(() => {});

@@ -12,15 +12,17 @@ window.UAQS.ui = (() => {
     panel.append(heading, clear, list); document.documentElement.append(panel);
     return panel;
   }
-  function row(id) {
+  function row(id, single = false) {
     ensurePanel();
-    let el = [...panel.querySelectorAll('[data-question-id]')].find(item => item.dataset.questionId === id);
-    if (!el) { el = document.createElement('section'); el.dataset.questionId = id; panel.querySelector('#uaqs-results').append(el); }
+    const list = panel.querySelector('#uaqs-results');
+    if (single) list.replaceChildren();
+    let el = [...list.querySelectorAll('[data-question-id]')].find(item => item.dataset.questionId === id);
+    if (!el) { el = document.createElement('section'); el.dataset.questionId = id; list.append(el); }
     el.replaceChildren(); return el;
   }
-  function state(item, message) { row(item.question.id).textContent = message; }
-  function render(item, answer, settings) {
-    const el = row(item.question.id);
+  function state(item, message, {single = false} = {}) { row(item.question.id, single).textContent = message; }
+  function render(item, answer, settings, {single = false} = {}) {
+    const el = row(item.question.id, single);
     const title = document.createElement('b'); title.textContent = item.question.text.slice(0, 110);
     const result = document.createElement('p');
     if (answer.status === 'error') result.textContent = `Error: ${answer.error || 'Unknown error'}`;

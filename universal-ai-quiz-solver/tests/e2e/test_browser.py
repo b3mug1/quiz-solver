@@ -53,9 +53,11 @@ def test_detection_click_hover_batch(fixture_server):
         page.locator("fieldset").nth(1).locator("legend").hover()
         page.wait_for_timeout(500)
         page.keyboard.up("Control")
-        assert page.locator("#uaqs-results section").count() >= 2
+        assert page.locator("#uaqs-results section").count() == 1
+        assert page.locator(".uaqs-suggested").count() >= 2
         result = page.evaluate("UAQS.interactions.solveAll()")
         assert result["count"] >= 3
+        assert page.locator("#uaqs-results section").count() >= 3
         browser.close()
 
 

@@ -40,16 +40,16 @@ window.UAQS.interactions = (() => {
   async function solve(item, requestId) {
     if (!config.enabled) return;
     const id = item.question.id;
-    if (cache.has(id)) { UAQS.ui.render(item, cache.get(id), config); return cache.get(id); }
+    if (cache.has(id)) { UAQS.ui.render(item, cache.get(id), config, {single: true}); return cache.get(id); }
     if (inFlight.has(id)) return inFlight.get(id);
-    UAQS.ui.state(item, 'Solving…');
+    UAQS.ui.state(item, 'Solving…', {single: true});
     const task = (async () => {
       try {
         await captureImage(item);
         const answer = await chrome.runtime.sendMessage({type: 'SOLVE', question: item.question, requestId});
         if (answer.error && !answer.status) throw new Error(answer.error);
-        cache.set(id, answer); UAQS.ui.render(item, answer, config); return answer;
-      } catch (error) { failedAt.set(id, Date.now()); UAQS.ui.state(item, `Error: ${error.message}`); throw error; }
+        cache.set(id, answer); UAQS.ui.render(item, answer, config, {single: true}); return answer;
+      } catch (error) { failedAt.set(id, Date.now()); UAQS.ui.state(item, `Error: ${error.message}`, {single: true}); throw error; }
       finally { inFlight.delete(id); }
     })();
     inFlight.set(id, task); return task;

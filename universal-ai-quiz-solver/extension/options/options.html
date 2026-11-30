@@ -1,7 +1,46 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="options.css"><title>Quiz Solver Settings</title></head><body><main>
-<h1>Quiz Solver Settings</h1><p>Use a backend you control. Keep the Gemini key on the server.</p>
-<label>Backend URL<input id="backendUrl" type="url" placeholder="https://universal-ai-quiz-solver.vercel.app"></label>
-<label>Personal API token<input id="apiToken" type="password" autocomplete="off"></label>
-<label class="inline"><input id="imageConsent" type="checkbox"> Allow question images to be sent to the backend when readable</label>
-<button id="save">Save and test</button><p id="message" role="status"></p>
-</main><script src="options.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="options.css">
+  <title>Quiz Solver Settings</title>
+</head>
+<body>
+  <main class="card">
+    <header class="card-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">Q</span>
+        <div>
+          <h1>Quiz Solver Settings</h1>
+          <p class="subtitle">Use a backend you control. Keep the AI provider API key on the server.</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="form">
+      <label class="field">
+        <span class="field-label">Backend URL</span>
+        <input id="backendUrl" type="url" placeholder="https://universal-ai-quiz-solver.vercel.app">
+      </label>
+
+      <label class="field">
+        <span class="field-label">Personal API token</span>
+        <input id="apiToken" type="password" autocomplete="off" placeholder="Enter your API_AUTH_SECRET">
+      </label>
+
+      <label class="toggle-row">
+        <span class="toggle-label">Allow question images to be sent to the backend when readable</span>
+        <input id="imageConsent" type="checkbox">
+      </label>
+
+      <div class="footer">
+        <button id="save" type="button">Save and test</button>
+        <p id="message" class="message" role="status"></p>
+      </div>
+    </div>
+  </main>
+
+  <script src="options.js"></script>
+</body>
+</html>

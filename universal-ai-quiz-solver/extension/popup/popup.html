@@ -1,14 +1,71 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="popup.css"><title>Quiz Solver</title></head><body>
-<header><h1>Quiz Solver</h1><p id="status" role="status">Checking connection…</p></header>
-<main>
-<label><input id="enabled" type="checkbox"> Enabled</label>
-<label><input id="clickMode" type="checkbox"> Click to Solve</label>
-<label><input id="hoverMode" type="checkbox"> Ctrl + Hover</label>
-<label><input id="explanations" type="checkbox"> Show explanations</label>
-<label><input id="highlights" type="checkbox"> Highlight suggestions</label>
-<label><input id="authorizedPractice" type="checkbox"> I am using an authorized practice quiz</label>
-<label><input id="autoSelect" type="checkbox"> Auto-select suggested answers</label>
-<label><input id="autoSite" type="checkbox"> Auto-solve this site when pages open</label>
-<div class="actions"><button id="solveAll">Solve All</button><button id="clear">Clear</button><button id="settings">Settings</button></div>
-<p id="message" role="status"></p>
-</main><script src="popup.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="popup.css">
+  <title>Quiz Solver</title>
+</head>
+<body>
+  <header class="header">
+    <div class="header-top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">Q</span>
+        <h1>Quiz Solver</h1>
+      </div>
+      <span class="badge">v0.3</span>
+    </div>
+    <p id="status" class="status-pill" role="status">Checking connection…</p>
+  </header>
+
+  <main class="main">
+    <section class="group" aria-label="Solving modes">
+      <label class="toggle-row">
+        <span class="toggle-label">Enabled</span>
+        <input id="enabled" type="checkbox">
+      </label>
+      <label class="toggle-row">
+        <span class="toggle-label">Click to Solve</span>
+        <input id="clickMode" type="checkbox">
+      </label>
+      <label class="toggle-row">
+        <span class="toggle-label">Ctrl + Hover</span>
+        <input id="hoverMode" type="checkbox">
+      </label>
+      <label class="toggle-row">
+        <span class="toggle-label">Show explanations</span>
+        <input id="explanations" type="checkbox">
+      </label>
+      <label class="toggle-row">
+        <span class="toggle-label">Highlight suggestions</span>
+        <input id="highlights" type="checkbox">
+      </label>
+    </section>
+
+    <section class="group group-caution" aria-label="Practice automation">
+      <label class="toggle-row">
+        <span class="toggle-label">Authorized practice quiz</span>
+        <input id="authorizedPractice" type="checkbox">
+      </label>
+      <label class="toggle-row">
+        <span class="toggle-label">Auto-select answers</span>
+        <input id="autoSelect" type="checkbox">
+      </label>
+      <label class="toggle-row">
+        <span class="toggle-label">Auto-solve this site</span>
+        <input id="autoSite" type="checkbox">
+      </label>
+    </section>
+
+    <div class="actions">
+      <button id="solveAll" class="btn-primary" type="button">Solve All</button>
+      <button id="clear" class="btn-secondary" type="button">Clear</button>
+      <button id="settings" class="btn-secondary" type="button">Settings</button>
+    </div>
+
+    <p id="message" class="message" role="status"></p>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

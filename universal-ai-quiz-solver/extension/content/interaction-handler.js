@@ -1,30 +1,14 @@
 window.UAQS = window.UAQS || {};
 window.UAQS.interactions = (() => {
-  let config = {enabled: true, clickMode: false, hoverMode: false, explanations: true, highlights: true, autoSelect: false, authorizedPractice: false, autoSolve: false, autoSites: [], imageConsent: false};
-  let hoverTimer;
-  let hoverRequest;
-  let lastHoverId;
-  let automaticTimer;
-  let automaticBusy = false;
-  let automaticPending = false;
+  let config = {enabled: true, clickMode: false, hoverMode: false, aiDetect: true, explanations: true, highlights: true, autoSelect: false, authorizedPractice: false, autoSolve: false, autoSites: [], imageConsent: false};
+  let lastSelectionKey = '';
   const cache = new Map();
   const inFlight = new Map();
   const failedAt = new Map();
 
-  function sitePattern() { return `${location.protocol}//${location.hostname}/*`; }
-  function automaticEnabled() {
-    return config.enabled && config.authorizedPractice && config.autoSolve &&
-      Array.isArray(config.autoSites) && config.autoSites.includes(sitePattern());
-  }
   function update(next) {
     config = {...config, ...next};
     failedAt.clear();
-    scheduleAutomatic();
-  }
-  function scheduleAutomatic() {
-    if (!automaticEnabled()) return;
-    clearTimeout(automaticTimer);
-    automaticTimer = setTimeout(() => autoSolveVisible().catch(() => {}), 350);
   }
   async function captureImage(item) {
     if (!config.imageConsent || !item.image) return;
@@ -54,32 +38,85 @@ window.UAQS.interactions = (() => {
     })();
     inFlight.set(id, task); return task;
   }
+  function extractContext(target) {
+    let node = target instanceof Element ? target : target?.parentElement;
+    let best = node;
+    while (node && node !== document.body) {
+      const txt = (node.innerText || '').trim();
+      if (txt.length >= 150 && txt.length <= 6000) { best = node; break; }
+      if (txt.length > 6000) break;
+      best = node;
+      node = node.parentElement;
+    }
+    let content = (best?.innerText || document.body?.innerText || '').trim();
+    if (content.length < 150) content = (document.body?.innerText || '').trim();
+    return {
+      content: content.slice(0, 12000),
+      hint: (target?.innerText || target?.textContent || '').trim().slice(0, 400) || null,
+    };
+  }
+  async function solveWithAI(target, requestId, mode = 'single', overrideCtx = null) {
+    if (!config.enabled) return;
+    const dummyItem = {question: {id: 'ai-pending'}};
+    UAQS.ui.state(dummyItem, 'Solving…', {single: mode === 'single'});
+    try {
+      const ctx = overrideCtx || (mode === 'all'
+        ? {content: (document.body?.innerText || '').trim().slice(0, 18000), hint: null}
+        : extractContext(target));
+      if (!ctx.content || ctx.content.length < 2) throw new Error('No readable text found.');
+      const response = await chrome.runtime.sendMessage({
+        type: 'EXTRACT_SOLVE',
+        payload: {content: ctx.content, hint: ctx.hint, mode},
+        requestId,
+      });
+      if (response.error) throw new Error(response.error);
+      UAQS.ui.renderExtracted(response.items || [], config, {single: mode === 'single'});
+      return {count: (response.items || []).length, errors: 0};
+    } catch (error) {
+      UAQS.ui.state(dummyItem, `Error: ${error.message}`, {single: mode === 'single'});
+      return {error: error.message};
+    }
+  }
   function onClick(event) {
     if (!config.enabled || !config.clickMode || event.target.closest?.('#uaqs-panel')) return;
+    if ((window.getSelection()?.toString() || '').trim()) return;
+    UAQS.detector.invalidate();
     const item = UAQS.detector.nearest(event.target, event.composedPath?.());
-    if (item) solve(item).catch(() => {});
+    if (item && (!config.aiDetect || item.question.extraction_confidence >= 0.9)) {
+      solve(item).catch(() => {});
+    } else if (config.aiDetect) {
+      solveWithAI(event.target, `click-${Date.now()}`, 'single').catch(() => {});
+    }
   }
-  function onMove(event) {
+  function onMouseUp(event) {
     if (!config.enabled || !config.hoverMode || !event.ctrlKey) return;
-    const item = UAQS.detector.nearest(event.target, event.composedPath?.());
-    if (!item || item.question.id === lastHoverId) return;
-    clearTimeout(hoverTimer);
-    if (hoverRequest) chrome.runtime.sendMessage({type: 'CANCEL', requestId: hoverRequest}).catch(() => {});
-    lastHoverId = item.question.id;
-    hoverTimer = setTimeout(() => {
-      hoverRequest = `hover-${Date.now()}-${Math.random()}`;
-      solve(item, hoverRequest).catch(() => {});
-    }, 350);
+    if (event.target.closest?.('#uaqs-panel')) return;
+    const selection = window.getSelection();
+    const selectedText = (selection?.toString() || '').trim();
+    if (selectedText.length < 2) return;
+    if (selectedText === lastSelectionKey) return;
+    lastSelectionKey = selectedText;
+    const anchorEl = selection.anchorNode instanceof Element ? selection.anchorNode : selection.anchorNode?.parentElement;
+    const hasOptionsInSelection = selectedText.includes('\n') && selectedText.length >= 40;
+    const ctx = hasOptionsInSelection
+      ? {content: selectedText.slice(0, 12000), hint: selectedText.slice(0, 400)}
+      : {...extractContext(anchorEl || event.target), hint: selectedText.slice(0, 400)};
+    solveWithAI(anchorEl || event.target, `select-${Date.now()}`, 'single', ctx).catch(() => {});
   }
   function onKey(event) {
-    if (event.key === 'Control' && !event.ctrlKey) lastHoverId = null;
+    if (event.key === 'Control' && !event.ctrlKey) lastSelectionKey = '';
   }
   async function solveAll({automatic = false} = {}) {
+    UAQS.detector.invalidate();
     const items = UAQS.detector.detect().filter(item => {
       const rect = item.root.getBoundingClientRect();
       return rect.width && rect.height;
     }).slice(0, 20);
-    if (!items.length) return automatic ? {count: 0, errors: 0} : {error: 'No supported questions found on this page.'};
+    const confident = items.filter(item => item.question.extraction_confidence >= 0.9);
+    if (!items.length || (!automatic && config.aiDetect && !confident.length)) {
+      if (!automatic && config.aiDetect) return await solveWithAI(document.body, `all-${Date.now()}`, 'all');
+      return automatic ? {count: 0, errors: 0} : {error: 'No supported questions found on this page.'};
+    }
     if (!automatic) items.filter(item => cache.has(item.question.id)).forEach(item => UAQS.ui.render(item, cache.get(item.question.id), config));
     const fresh = items.filter(item => !cache.has(item.question.id) && !inFlight.has(item.question.id) &&
       (!automatic || Date.now() - (failedAt.get(item.question.id) || 0) > 60000));
@@ -102,20 +139,8 @@ window.UAQS.interactions = (() => {
     }
     return {count: automatic ? answers.length : items.length, errors: answers.filter(answer => answer.status === 'error').length};
   }
-  async function autoSolveVisible() {
-    if (!automaticEnabled()) return;
-    if (automaticBusy) { automaticPending = true; return; }
-    automaticBusy = true;
-    try {
-      const result = await solveAll({automatic: true});
-      if (result.error || result.errors) setTimeout(scheduleAutomatic, 60000);
-    } finally {
-      automaticBusy = false;
-      if (automaticPending) { automaticPending = false; scheduleAutomatic(); }
-    }
-  }
   document.addEventListener('click', onClick, true);
-  document.addEventListener('mousemove', onMove, {passive: true});
+  document.addEventListener('mouseup', onMouseUp, true);
   document.addEventListener('keyup', onKey);
-  return {update, solveAll, scheduleAutomatic, cache};
+  return {update, solveAll, cache};
 })();

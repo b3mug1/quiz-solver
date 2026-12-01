@@ -32,9 +32,10 @@ def test_detection_click_hover_batch(fixture_server):
         page = browser.new_page()
         page.add_init_script("""
           window.chrome = {
-            storage: {local: {get: async () => ({enabled:true,clickMode:true,hoverMode:true,explanations:true,highlights:true}), set: async () => {}}, onChanged:{addListener:()=>{}}},
+            storage: {local: {get: async () => ({enabled:true,clickMode:true,hoverMode:true,aiDetect:true,explanations:true,highlights:true}), set: async () => {}}, onChanged:{addListener:()=>{}}},
             runtime: {onMessage:{addListener:()=>{}}, sendMessage: async (msg) => {
               if (msg.type === 'SOLVE') return {question_id:msg.question.id,question_type:msg.question.question_type,selected_option_ids:[msg.question.options[1]?.id],explanation:'Mock explanation',confidence:.9,status:'solved'};
+              if (msg.type === 'EXTRACT_SOLVE') return {items:[{question_text:'Selected',question_type:'single_choice',options:[],selected_option_ids:[],selected_option_texts:['Paris'],explanation:'',confidence:.9,status:'solved'}]};
               if (msg.type === 'BATCH') return {answers:msg.questions.map(q=>({question_id:q.id,question_type:q.question_type,selected_option_ids:[q.options[1]?.id].filter(Boolean),text_answer:q.options.length?null:'mock',explanation:'Mock explanation',confidence:.9,status:'solved'}))};
               return {ok:true};
             }}
@@ -50,11 +51,19 @@ def test_detection_click_hover_batch(fixture_server):
         page.locator(".uaqs-suggested").first.wait_for()
         assert "4" in page.locator("#uaqs-panel").inner_text()
         page.keyboard.down("Control")
-        page.locator("fieldset").nth(1).locator("legend").hover()
-        page.wait_for_timeout(500)
+        page.evaluate("""() => {
+          const el = document.querySelectorAll('fieldset legend')[1];
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          el.dispatchEvent(new MouseEvent('mouseup', {bubbles: true, ctrlKey: true}));
+        }""")
+        page.wait_for_timeout(200)
         page.keyboard.up("Control")
         assert page.locator("#uaqs-results section").count() == 1
-        assert page.locator(".uaqs-suggested").count() >= 2
+        assert "Paris" in page.locator("#uaqs-panel").inner_text()
         result = page.evaluate("UAQS.interactions.solveAll()")
         assert result["count"] >= 3
         assert page.locator("#uaqs-results section").count() >= 3
@@ -159,9 +168,17 @@ def test_automatic_solve_after_navigation(tmp_path, fixture_server, mock_api):
         assert result["ok"], result
         quiz = context.new_page()
         quiz.goto(f"{fixture_server}/standard.html")
-        quiz.locator('fieldset:first-of-type input[value="B"]').wait_for(state="attached")
-        quiz.wait_for_function("document.querySelector('fieldset input[value=\"B\"]').checked")
-        assert "4" in quiz.locator("#uaqs-panel").inner_text()
-        quiz.reload()
+        quiz.locator("fieldset").first.locator("legend").wait_for()
+        quiz.wait_for_timeout(300)
+        assert quiz.locator("#uaqs-panel").count() == 0
+        tab_id = popup.evaluate(
+            """async (quizUrl) => {
+              const tab = (await chrome.tabs.query({})).find(t => t.url?.startsWith(quizUrl));
+              return tab.id;
+            }""",
+            fixture_server,
+        )
+        solved = popup.evaluate("tabId => chrome.tabs.sendMessage(tabId,{type:'SOLVE_ALL'})", tab_id)
+        assert solved["count"] >= 3
         quiz.wait_for_function("document.querySelector('fieldset input[value=\"B\"]').checked")
         context.close()

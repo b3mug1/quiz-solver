@@ -5,7 +5,7 @@ import httpx
 import pytest
 from app.config import Settings
 from app.main import create_app
-from app.schemas.answer import Answer
+from app.schemas.answer import Answer, ExtractSolveResponse
 from app.schemas.question import Question
 from app.services.answer_validator import validate_answer
 from app.services.cache_service import AnswerCache
@@ -51,6 +51,27 @@ class FakeLLM:
             raise ModelServiceFailure("Mock network failure", 503)
         return Answer(question_id=question.id, question_type=question.question_type,
                       selected_option_ids=["B"], explanation="2 + 2 = 4", confidence=0.9, status="solved")
+
+    async def extract_and_solve(self, req):
+        self.calls += 1
+        if self.fail:
+            raise ModelServiceFailure("Mock network failure", 503)
+        return ExtractSolveResponse(
+            items=[
+                {
+                    "question_text": "What is 2 + 2?",
+                    "question_type": "single_choice",
+                    "options": [{"id": "A", "text": "3"}, {"id": "B", "text": "4"}],
+                    "selected_option_ids": ["B"],
+                    "selected_option_texts": ["4"],
+                    "explanation": "2 + 2 = 4",
+                    "confidence": 0.99,
+                    "status": "solved",
+                }
+            ],
+            input_tokens=10,
+            output_tokens=5,
+        )
 
 
 @pytest.fixture
@@ -181,8 +202,47 @@ def test_tokenharbor_service_payload_and_response(monkeypatch):
     assert answer.output_tokens == 8
 
 
+def test_extract_and_solve_endpoint(monkeypatch, tmp_path):
+    async def fake_post(self, _messages):
+        payload = (
+            '{"items":[{"question_text":"What is 2 + 2?","question_type":"single_choice",'
+            '"options":[{"id":"A","text":"3"},{"id":"B","text":"4"}],'
+            '"selected_option_ids":["B"],"selected_option_texts":["4"],'
+            '"text_answer":null,"explanation":"2+2=4","confidence":0.99,"status":"solved"}]}'
+        )
+        return payload, {"prompt_tokens": 20, "completion_tokens": 10}
+
+    monkeypatch.setattr(TokenHarborService, "_post_chat_completions", fake_post)
+    db = tmp_path / "extract.db"
+    settings = Settings(api_auth_secret="test-token", tokenharbor_api_key="th-secret",
+                        database_url=f"sqlite:///{db.as_posix()}")
+    client = Client(create_app(settings))
+    res = client.post(
+        "/api/v1/solve/extract",
+        headers=headers(),
+        json={"content": "Nav 1 2 3\nWhat is 2 + 2?\nA 3\nB 4\nNext", "mode": "single"},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert len(body["items"]) == 1
+    assert body["items"][0]["selected_option_texts"] == ["4"]
+
+
 def test_html_fixture():
     html = (Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "standard.html").read_text(encoding="utf-8")
     parsed = parse_questions(html)
     assert len(parsed) == 2
     assert parsed[0]["options"][1]["text"] == "4"
+
+
+def test_solve_extract_endpoint(setup):
+    client, fake, _ = setup
+    response = client.post(
+        "/api/v1/solve/extract",
+        headers=headers(),
+        json={"content": "What is 2 + 2?\nA) 3\nB) 4", "hint": "2 + 2", "mode": "single"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["items"][0]["selected_option_texts"] == ["4"]
+    assert fake.calls == 1

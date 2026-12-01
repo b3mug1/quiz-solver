@@ -9,8 +9,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import Settings
-from app.schemas.answer import Answer, BatchResponse
-from app.schemas.question import BatchRequest, Question
+from app.schemas.answer import Answer, BatchResponse, ExtractSolveResponse
+from app.schemas.question import BatchRequest, PageExtractRequest, Question
 from app.services.cache_service import AnswerCache
 from app.services.quiz_solver import QuizSolver
 from app.services.tokenharbor_service import ModelServiceFailure, TokenHarborService
@@ -93,6 +93,10 @@ def create_app(settings: Settings | None = None, solver: QuizSolver | None = Non
         if len(batch.questions) > settings.max_batch_size:
             raise HTTPException(status_code=422, detail="Batch too large")
         return BatchResponse(answers=await app.state.solver.solve_batch(batch.questions))
+
+    @app.post("/api/v1/solve/extract", response_model=ExtractSolveResponse, dependencies=[Depends(authorize)])
+    async def solve_extract(req: PageExtractRequest):
+        return await app.state.solver.extract_and_solve(req)
 
     return app
 

@@ -59,9 +59,50 @@ window.UAQS.ui = (() => {
       });
     }
   }
+  function highlightByTexts(texts) {
+    if (!texts?.length) return;
+    const norm = s => (s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const targets = texts.map(norm).filter(Boolean);
+    if (!targets.length) return;
+    const candidates = [...document.querySelectorAll('label,[role="option"],[role="radio"],[role="checkbox"],button,[role="button"],li,div,span')];
+    for (const targetText of targets) {
+      const matches = candidates.filter(el => {
+        if (el.closest('#uaqs-panel')) return false;
+        const rect = el.getBoundingClientRect();
+        if (!rect.width || !rect.height) return false;
+        const t = norm(el.innerText || el.textContent);
+        return t === targetText || (targetText.length >= 4 && t.includes(targetText) && t.length <= targetText.length + 20);
+      });
+      const deepest = matches.filter(el => !matches.some(other => other !== el && el.contains(other)));
+      deepest.forEach(el => el.classList.add('uaqs-suggested'));
+    }
+  }
+  function renderExtracted(items, settings, {single = false} = {}) {
+    ensurePanel();
+    const list = panel.querySelector('#uaqs-results');
+    if (single) list.replaceChildren();
+    if (!items?.length) {
+      const el = document.createElement('section');
+      el.textContent = 'No question found.';
+      list.append(el);
+      return;
+    }
+    items.forEach((item, index) => {
+      const el = row(`ai-${index}-${item.question_text?.slice(0, 24) || index}`, single && index === 0);
+      const result = document.createElement('p');
+      if (item.status === 'error') result.textContent = `Error: ${item.error || 'Unknown error'}`;
+      else {
+        const prefix = item.status === 'uncertain' ? 'Uncertain: ' : '';
+        const answerText = (item.selected_option_texts || []).join(', ') || item.text_answer || 'No answer';
+        result.textContent = `${prefix}${answerText}`;
+      }
+      el.append(result);
+      if (settings.highlights && item.status === 'solved') highlightByTexts(item.selected_option_texts);
+    });
+  }
   function clearAll() {
     document.querySelectorAll('.uaqs-suggested').forEach(el => el.classList.remove('uaqs-suggested'));
     panel?.remove(); panel = null;
   }
-  return {state, render, clearAll};
+  return {state, render, renderExtracted, clearAll};
 })();

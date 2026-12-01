@@ -37,3 +37,17 @@ class Question(BaseModel):
 
 class BatchRequest(BaseModel):
     questions: list[Question] = Field(min_length=1, max_length=20)
+
+
+class PageExtractRequest(BaseModel):
+    content: str = Field(min_length=2, max_length=20000)
+    hint: str | None = Field(default=None, max_length=1000)
+    mode: Literal["single", "all"] = "single"
+    image_data: str | None = Field(default=None, max_length=3_000_000)
+    image_mime_type: Literal["image/png", "image/jpeg", "image/webp"] | None = None
+
+    @model_validator(mode="after")
+    def validate_image(self):
+        if bool(self.image_data) != bool(self.image_mime_type):
+            raise ValueError("image data and MIME type must be supplied together")
+        return self

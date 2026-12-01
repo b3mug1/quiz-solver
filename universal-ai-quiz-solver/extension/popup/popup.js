@@ -1,5 +1,5 @@
-const keys = ['enabled','clickMode','hoverMode','explanations','highlights','authorizedPractice','autoSelect'];
-const defaults = {enabled:true,clickMode:false,hoverMode:false,explanations:true,highlights:true,authorizedPractice:false,autoSelect:false,autoSolve:false,autoSites:[]};
+const keys = ['enabled','clickMode','hoverMode','aiDetect','explanations','highlights','authorizedPractice','autoSelect'];
+const defaults = {enabled:true,clickMode:false,hoverMode:false,aiDetect:true,explanations:true,highlights:true,authorizedPractice:false,autoSelect:false,autoSolve:false,autoSites:[]};
 const $ = id => document.getElementById(id);
 async function activeTab() { return (await chrome.tabs.query({active:true,currentWindow:true}))[0]; }
 function sitePattern(tab) {

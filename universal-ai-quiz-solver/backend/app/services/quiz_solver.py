@@ -1,7 +1,7 @@
 import asyncio
 
-from app.schemas.answer import Answer
-from app.schemas.question import Question
+from app.schemas.answer import Answer, ExtractSolveResponse
+from app.schemas.question import PageExtractRequest, Question
 from app.services.cache_service import AnswerCache
 from app.services.tokenharbor_service import ModelServiceFailure, TokenHarborService
 
@@ -48,3 +48,7 @@ class QuizSolver:
                 return Answer(question_id=question.id, question_type=question.question_type,
                               explanation="", confidence=0, status="error", error=str(exc))
         return await asyncio.gather(*(one(question) for question in questions))
+
+    async def extract_and_solve(self, req: PageExtractRequest) -> ExtractSolveResponse:
+        async with self.semaphore:
+            return await self.llm.extract_and_solve(req)

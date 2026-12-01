@@ -1,6 +1,6 @@
 const CLOUD_URL = 'https://universal-ai-quiz-solver.vercel.app';
 const DEFAULTS = {
-  enabled: true, clickMode: false, hoverMode: false, explanations: true,
+  enabled: true, clickMode: false, hoverMode: false, aiDetect: true, explanations: true,
   highlights: true, autoSelect: false, authorizedPractice: false, autoSolve: false,
   autoSites: [], backendUrl: CLOUD_URL, apiToken: '', imageConsent: false
 };
@@ -106,6 +106,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.type === 'STATUS') return api('/api/v1/status');
     if (message.type === 'SOLVE') return api('/api/v1/solve', 'POST', message.question, message.requestId);
     if (message.type === 'BATCH') return api('/api/v1/solve/batch', 'POST', {questions: message.questions});
+    if (message.type === 'EXTRACT_SOLVE') return api('/api/v1/solve/extract', 'POST', message.payload, message.requestId);
     throw new Error('Unknown message');
   })().then(sendResponse, error => sendResponse({error: error.message}));
   return true;

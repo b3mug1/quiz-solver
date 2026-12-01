@@ -7,42 +7,28 @@
   <title>Quiz Solver Settings</title>
 </head>
 <body>
-  <main class="card">
-    <header class="card-header">
-      <div class="brand">
-        <img class="brand-logo" src="../icons/logo.svg" alt="">
-        <div>
-          <h1>Quiz Solver Settings</h1>
-          <p class="subtitle">Connect your own backend. Your AI provider key stays on your server.</p>
-        </div>
-      </div>
-    </header>
+  <main class="container">
+    <h1>Quiz Solver Settings</h1>
+    <p class="subtitle">API provider keys stay on the backend server.</p>
 
-    <div class="form">
-      <label class="field">
-        <span class="field-label">Backend URL</span>
-        <span class="field-hint">The HTTPS address of the Quiz Solver API you control.</span>
-        <input id="backendUrl" type="url" placeholder="https://universal-ai-quiz-solver.vercel.app">
-      </label>
+    <label class="field">
+      <span>Backend URL</span>
+      <input id="backendUrl" type="url" placeholder="https://35-158-118-232.sslip.io">
+    </label>
 
-      <label class="field">
-        <span class="field-label">Personal API token</span>
-        <span class="field-hint">Used to authenticate requests to your backend.</span>
-        <input id="apiToken" type="password" autocomplete="off" placeholder="Enter your API_AUTH_SECRET">
-      </label>
+    <label class="field">
+      <span>API token</span>
+      <input id="apiToken" type="password" autocomplete="off" placeholder="API_AUTH_SECRET">
+    </label>
 
-      <label class="toggle-row">
-        <span class="toggle-copy">
-          <span class="toggle-label">Send readable question images</span>
-          <span class="field-hint">When enabled, readable images can be included with question requests.</span>
-        </span>
-        <input id="imageConsent" type="checkbox">
-      </label>
+    <label class="checkbox-row">
+      <input id="imageConsent" type="checkbox">
+      <span>Send readable question images to backend</span>
+    </label>
 
-      <div class="footer">
-        <button id="save" type="button">Save and test</button>
-        <p id="message" class="message" role="status"></p>
-      </div>
+    <div class="actions">
+      <button id="save" type="button">Save and test</button>
+      <span id="message" class="message" role="status"></span>
     </div>
   </main>
 
